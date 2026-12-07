@@ -45,7 +45,7 @@ pub mod images {
       ImageFormat::Jpeg => {
         let mut encoder = JpegEncoder::new_with_quality(writer, quality);
         encoder
-          .encode(&img.into_bytes(), width, height, color)
+          .encode(&img.into_bytes(), width, height, color.into())
           .unwrap();
       }
       ImageFormat::Png => {

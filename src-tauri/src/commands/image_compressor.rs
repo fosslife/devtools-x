@@ -38,7 +38,7 @@ pub mod images {
             rgb_img.as_raw(),
             rgb_img.width(),
             rgb_img.height(),
-            ColorType::Rgb8
+            ColorType::Rgb8.into()
           )
           .map_err(|e| e.to_string())?;
         println!("Time: {:?}", time.elapsed());
@@ -63,7 +63,7 @@ pub mod images {
             rgb_img.as_raw(),
             rgb_img.width(),
             rgb_img.height(),
-            ColorType::Rgb8
+            ColorType::Rgb8.into()
           )
           .map_err(|e| e.to_string())?;
         println!("Time: {:?}", time.elapsed());

@@ -38,8 +38,8 @@
   "build": {
     "beforeBundleCommand": "node scripts/compress.mjs",
     "frontendDist": "../dist",
-    "beforeDevCommand": "yarn dev",
-    "beforeBuildCommand": "yarn build",
+    "beforeDevCommand": "pnpm dev",
+    "beforeBuildCommand": "pnpm build",
     "devUrl": "http://localhost:3000"
   },
   "productName": "devtools-x",
