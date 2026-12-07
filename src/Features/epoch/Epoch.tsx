@@ -18,26 +18,24 @@ import { IconArrowRight } from "@tabler/icons-react";
 import { Copy } from "@/Components/Copy";
 import { db } from "@/utils";
 
-const formats = [
-  "toString",
-  "toLocaleString",
-  "toISOString",
-  "toUTCString",
-  "toDateString",
-  "toTimeString",
-] as const;
+type DateFormat =
+  | "toString"
+  | "toLocaleString"
+  | "toISOString"
+  | "toUTCString"
+  | "toDateString"
+  | "toTimeString";
 
 const Epoch = () => {
   const [seconds, setSeconds] = useState(Date.now());
   const interval = useInterval(() => setSeconds(Date.now()), 1000);
-  const [dateFormat, setDateFormat] =
-    useState<(typeof formats)[number]>("toLocaleString");
+  const [dateFormat, setDateFormat] = useState<DateFormat>("toLocaleString");
 
   useEffect(() => {
     interval.start();
     async function getDb() {
       const epochsettings = await db.get<{
-        dateFormat: (typeof formats)[number];
+        dateFormat: DateFormat;
       }>("epoch");
       setDateFormat(epochsettings?.dateFormat || "toLocaleString");
     }
@@ -46,7 +44,9 @@ const Epoch = () => {
   }, []);
 
   const [millisMode, setMillisMode] = useState(false);
-  const [calendar, setCalendar] = useState<Date | null>(new Date());
+  const [calendar, setCalendar] = useState<string | null>(
+    new Date().toISOString()
+  );
 
   const output = useMemo(() => {
     return millisMode ? seconds : Math.floor(seconds / 1000);
@@ -79,7 +79,7 @@ const Epoch = () => {
             "toTimeString",
           ]}
           onChange={async (e) => {
-            setDateFormat(e.currentTarget.value as (typeof formats)[number]);
+            setDateFormat(e.currentTarget.value as DateFormat);
             await db.set("epoch", { dateFormat: e.currentTarget.value });
           }}
           label="Output Date Format"
@@ -123,7 +123,7 @@ type ConversionBoxesProps = {
   toLabel: string;
   from: "unix" | "human";
   millisMode: boolean;
-  dateFormat: (typeof formats)[number];
+  dateFormat: DateFormat;
 };
 
 function ConversionBoxes({

@@ -11,6 +11,7 @@ import {
 import {
   InputData,
   jsonInputForTargetLanguage,
+  type LanguageName,
   quicktype,
 } from "quicktype-core";
 import { useState } from "react";
@@ -73,7 +74,8 @@ export default function Quicktype() {
 
   const calcOP = async (e: string) => {
     try {
-      const jsonInput = jsonInputForTargetLanguage(lang || "rust");
+      const targetLang = (lang || "rust") as LanguageName;
+      const jsonInput = jsonInputForTargetLanguage(targetLang);
 
       await jsonInput.addSource({
         name: structName,
@@ -84,7 +86,7 @@ export default function Quicktype() {
 
       const o = await quicktype({
         inputData,
-        lang: lang || "rust",
+        lang: targetLang,
         rendererOptions: {
           // "just-types": "true",
         },

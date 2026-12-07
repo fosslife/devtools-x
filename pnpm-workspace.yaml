@@ -1,0 +1,7 @@
+allowBuilds:
+  '@swc/core': true
+  canvas: true
+  esbuild: true
+  simple-base-converter: true
+overrides:
+  dompurify: ^3.5.0

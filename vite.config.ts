@@ -1,44 +1,34 @@
-// import react from "@vitejs/plugin-react";
-import react from "@vitejs/plugin-react-swc";
+import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vite";
-import copyMonaco from "./vite/copyAssets";
-
-import alias from "@rollup/plugin-alias";
+import copyMonaco from "./vite/copyAssets.ts";
 
 // https://vitejs.dev/config/
 export default defineConfig({
   server: {
     port: 3000,
   },
-  plugins: [react(), copyMonaco(), tsconfigPaths()],
+  resolve: {
+    tsconfigPaths: true,
+  },
+  plugins: [react(), copyMonaco()],
 
   build: {
     target: ["chrome95", "edge95", "esnext", "firefox95", "safari16"],
     sourcemap: false,
     rollupOptions: {
-      plugins: [
-        alias({
-          entries: [
-            { find: "react", replacement: "preact/compat" },
-            { find: "react-dom/test-utils", replacement: "preact/test-utils" },
-            { find: "react-dom", replacement: "preact/compat" },
-            { find: "react/jsx-runtime", replacement: "preact/jsx-runtime" },
-          ],
-        }),
-        visualizer(),
-      ],
+      plugins: [visualizer()],
       output: {
         sourcemap: false,
-        manualChunks: {
-          "rehype-parse": ["rehype-parse"],
-          "rehype-raw": ["rehype-raw"],
-          "react-markdown": ["react-markdown"],
-          "quicktype-core": ["quicktype-core"],
-          quicktype: ["quicktype"],
-          lodash: ["lodash"],
-        },
+        // Vite 8 (Rolldown) only accepts the function form of manualChunks.
+        manualChunks: (id) =>
+          [
+            "rehype-parse",
+            "rehype-raw",
+            "react-markdown",
+            "quicktype-core",
+            "lodash",
+          ].find((name) => id.includes(`/node_modules/${name}/`)),
       },
     },
   },

@@ -49,7 +49,6 @@ const RegexTester = () => {
 
       const regexPromise = new Promise<MatchResult[]>((resolve, reject) => {
         try {
-          // eslint-disable-next-line no-constant-condition
           while (true) {
             if (iterations++ > MAX_ITERATIONS) {
               reject(new Error("Too many matches - pattern may be too broad"));

@@ -53,23 +53,25 @@ const JWTEditor = () => {
       },
     });
 
-    import("monaco-themes/themes/Tomorrow-Night.json").then((data: any) => {
-      monaco.editor.defineTheme("jwtTheme", {
-        base: "vs-dark",
-        inherit: false,
-        rules: [
-          { token: "jwt-header", foreground: "fb015b" },
-          { token: "jwt-payload", foreground: "d63aff" },
-          { token: "jwt-signature", foreground: "00b9f1" },
-          { token: "jwt-dot", foreground: "ffffff" },
-          ...data.rules,
-        ],
-        colors: {
-          ...data.colors,
-        },
-      });
-      monaco.editor.setTheme("jwtTheme");
-    });
+    import("../../../node_modules/monaco-themes/themes/Tomorrow-Night.json").then(
+      (data: any) => {
+        monaco.editor.defineTheme("jwtTheme", {
+          base: "vs-dark",
+          inherit: false,
+          rules: [
+            { token: "jwt-header", foreground: "fb015b" },
+            { token: "jwt-payload", foreground: "d63aff" },
+            { token: "jwt-signature", foreground: "00b9f1" },
+            { token: "jwt-dot", foreground: "ffffff" },
+            ...data.rules,
+          ],
+          colors: {
+            ...data.colors,
+          },
+        });
+        monaco.editor.setTheme("jwtTheme");
+      }
+    );
   };
 
   const verifyJwt = async (secret: string) => {
@@ -116,14 +118,14 @@ const JWTEditor = () => {
         try {
           const decodedPayload = decodeJwt(`${jwt}`);
           setPayload(JSON.stringify(decodedPayload, null, 2));
-        } catch (e) {
+        } catch {
           setPayload(payloadPart);
         }
 
         try {
           const decodedHeader = decodeProtectedHeader(jwt);
           setHeader(JSON.stringify(decodedHeader, null, 2));
-        } catch (e) {
+        } catch {
           setHeader(headerPart);
         }
       }

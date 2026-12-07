@@ -23,7 +23,7 @@ import {
   IconPlus,
 } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
-import YAML from "js-yaml";
+import * as YAML from "js-yaml";
 
 const errorIcon = <IconSquareX style={{ width: rem(20), height: rem(20) }} />;
 const warningIcon = (

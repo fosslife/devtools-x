@@ -1,24 +1,24 @@
-import { ShepherdOptionsWithType } from "react-shepherd";
+import type { StepOptions, StepOptionsButton } from "shepherd.js";
 
-const buttons = [
+const buttons: StepOptionsButton[] = [
   {
     classes: "shepherd-button-secondary",
     text: "Exit",
-    type: "cancel",
+    action: "cancel",
   },
   {
     classes: "shepherd-button-primary",
     text: "Back",
-    type: "back",
+    action: "back",
   },
   {
     classes: "shepherd-button-primary",
     text: "Next",
-    type: "next",
+    action: "next",
   },
 ];
 
-const steps: ShepherdOptionsWithType[] = [
+const steps: StepOptions[] = [
   {
     id: "intro",
     buttons: buttons,

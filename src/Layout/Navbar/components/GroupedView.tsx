@@ -69,9 +69,12 @@ export const GroupedView = ({
                         onClick={() => nav(i.value)}
                       >
                         <Group wrap="nowrap">
-                          {cloneElement(i.icon as ReactElement, {
-                            size: "16px",
-                          })}
+                          {cloneElement(
+                            i.icon as ReactElement<{ size?: string }>,
+                            {
+                              size: "16px",
+                            }
+                          )}
                           <Text truncate={"end"} size="xs">
                             {i.label}
                           </Text>

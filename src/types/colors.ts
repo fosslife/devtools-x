@@ -13,14 +13,7 @@ export type Cmyk = ColorValueArrAlpha;
 
 export type ColorValue = Hex | Rgb | Hsl | Hsv | Lch | Lab | Xyz | Cmyk;
 export type ColorType =
-  | "hex"
-  | "rgb"
-  | "hsl"
-  | "hsv"
-  | "lch"
-  | "lab"
-  | "xyz"
-  | "cmyk";
+  "hex" | "rgb" | "hsl" | "hsv" | "lch" | "lab" | "xyz" | "cmyk";
 
 export type ColorHarmony = {
   key: string;
