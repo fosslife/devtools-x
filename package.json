@@ -72,7 +72,6 @@
     "react-dom": "^19.3.1",
     "react-highlight-words": "^1.0.0",
     "react-katex": "^3.1.0",
-    "react-live": "^5.0.1",
     "react-pdf": "^11.1.0",
     "react-resizable-panels": "^4.27.1",
     "react-router-dom": "7.18.7",
@@ -83,6 +82,8 @@
     "remark-math": "^6.0.0",
     "shepherd.js": "16.0.0",
     "simple-base-converter": "^1.0.30",
+    "sucrase": "^3.35.1",
+    "sval": "^0.6.12",
     "terser": "^5.51.4",
     "tinycolor2": "^1.6.0",
     "uuid": "^14.0.3"
