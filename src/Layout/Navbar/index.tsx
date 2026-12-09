@@ -100,11 +100,18 @@ export const Navbar = ({ iconMode, setIconMode }: Props) => {
           db.set("sidebar", []);
           return;
         }
-        const newNavItems = savedSidebaritems.map((i) => {
-          return data.find((d) => d.id === i)!;
-        });
+        const newNavItems = savedSidebaritems.map((i) =>
+          data.find((d) => d.id === i)
+        );
+        // A saved id no tool has any more (a renamed tool, an edited backup): keep the default
+        // order rather than rendering a missing item.
+        if (newNavItems.some((item) => item === undefined)) {
+          setNavItems([...data]);
+          db.set("sidebar", []);
+          return;
+        }
 
-        setNavItems(newNavItems);
+        setNavItems(newNavItems as NavItem[]);
       } else {
         setNavItems([...data]);
       }

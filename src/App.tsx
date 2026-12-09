@@ -37,7 +37,8 @@ import { data, Navbar } from "./Layout/Navbar";
 import { Settings } from "./Layout/Settings";
 import { useDisclosure, useWindowEvent } from "@mantine/hooks";
 import { trackOtherEvent, trackPageView } from "./utils/analytics";
-import { db } from "./utils";
+import { db, startupNotices } from "./utils";
+import { notifications } from "@mantine/notifications";
 import { ErrorBoundary } from "./Components/ErrorBoundary";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -157,6 +158,13 @@ function App() {
   const [displayLocation, setDisplayLocation] = useState(location);
   const [transitionStage, setTransistionStage] = useState("fadeIn");
   const [settingsOpened, setSettingsOpened] = useState(false);
+
+  useEffect(() => {
+    // splice empties the list, so StrictMode's second run shows nothing twice.
+    for (const notice of startupNotices.splice(0)) {
+      notifications.show({ ...notice, color: "yellow", autoClose: false });
+    }
+  }, []);
 
   useEffect(() => {
     async function init() {

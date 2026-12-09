@@ -10,6 +10,7 @@ pub mod image_compressor;
 pub mod minify;
 pub mod ping;
 pub mod qr;
+pub mod settings;
 
 /// Runs CPU-heavy or blocking work on Tauri's blocking thread pool, so it neither freezes the
 /// window nor stalls the async runtime, and turns any error into a message the UI can show.

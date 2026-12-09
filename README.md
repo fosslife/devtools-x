@@ -5,8 +5,6 @@ So here's DevTools-X -- an x-platform non-electron, collection of dev-tools that
 
 > Note: Application is stable but there are too many modules and all are not well tested on all 3 OSes. Please report any bugs you find.
 
-> In any case if the app doesn't render/load anything, just delete the file if exists or create settings.json if doesn't exist at: https://docs.rs/tauri/latest/tauri/api/path/fn.data_dir.html
-
 ![Logo](assets/banner.png)
 
 ## Badges
@@ -134,12 +132,13 @@ That should be enough to tell you it's built on top of [Tauri](https://tauri.app
 
 #### Migrate settings?
 
-There's a backup/restore feature available in settings drawer. you can backup manually as well, copy `settings.json` from [appDir](https://tauri.app/v1/api/js/path#appdatadir)
+There's a backup/restore feature available in settings drawer. you can backup manually as well, copy `settings.json` from the app data folder ([appDataDir](https://v2.tauri.app/reference/javascript/api/namespacepath/#appdatadir))
 
 #### App is not starting/showing empty screen
 
-Most likely your db is corrupt. delete `settings.json` file in your [appDir](https://tauri.app/v1/api/js/path#appdatadir).
-Create a issue if you can't find it.
+If `settings.json` can't be read, DevTools-X keeps a copy (`settings.corrupt-<time>.json`) and starts with default settings. Settings with invalid values are reset on their own.
+If the app still shows an error screen on every start, click **Reset settings** there. It saves a copy of your settings first, and your snippets are not affected.
+The settings file is in the app data folder ([appDataDir](https://v2.tauri.app/reference/javascript/api/namespacepath/#appdatadir)). If the window stays completely blank, please create an issue.
 
 #### I do not like the order of modules
 

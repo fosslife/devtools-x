@@ -5,13 +5,16 @@ import {
   IconCheck,
   IconCopy,
   IconRefresh,
+  IconSettingsX,
 } from "@tabler/icons-react";
 import { getVersion } from "@tauri-apps/api/app";
 import * as clipboard from "@tauri-apps/plugin-clipboard-manager";
+import { confirm, message } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Component, type ErrorInfo, type ReactNode, useState } from "react";
 
 import { navitems } from "@/Layout/Navbar/items";
+import { resetSettings } from "@/utils/db";
 import { errorMessage, showError } from "@/utils/functions";
 
 const NEW_ISSUE_URL = "https://github.com/fosslife/devtools-x/issues/new";
@@ -202,11 +205,36 @@ function CrashScreen({
     }
   };
 
+  const resetAllSettings = async () => {
+    try {
+      const yes = await confirm(
+        "This clears pinned tools, sidebar order, editor themes and saved tool inputs. Snippets are kept. A copy of the current settings is saved first.",
+        {
+          title: "Reset settings?",
+          kind: "warning",
+          okLabel: "Reset",
+          cancelLabel: "Cancel",
+        }
+      );
+      if (!yes) return;
+      const copy = await resetSettings();
+      await message(
+        copy
+          ? `Settings were reset. The old settings were kept as ${copy}`
+          : "Settings were reset.",
+        { title: "Settings reset" }
+      );
+      window.location.reload();
+    } catch (e) {
+      showError("Could not reset settings", e);
+    }
+  };
+
   const name = toolName(crash);
   const hint =
     crash.scope === "tool"
       ? "Your other tools still work. Pick one from the sidebar, or try this one again."
-      : "Reloading the app usually fixes this.";
+      : "Reloading the app usually fixes this. If it keeps happening, reset settings.";
 
   return (
     <Stack p="xl" maw={720} gap="md">
@@ -245,6 +273,16 @@ function CrashScreen({
         >
           Report on GitHub
         </Button>
+        {crash.scope === "app" && (
+          <Button
+            variant="light"
+            color="red"
+            leftSection={<IconSettingsX size={16} />}
+            onClick={resetAllSettings}
+          >
+            Reset settings
+          </Button>
+        )}
       </Group>
     </Stack>
   );
