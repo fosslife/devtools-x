@@ -11,6 +11,7 @@
     "tauri": "tauri",
     "lint:fix": "eslint ./src --fix",
     "lint:format": "prettier  --log-level warn --write \"./**/*.{js,jsx,ts,tsx,css,md,json}\" ",
+    "format:check": "prettier --log-level warn --check \"./**/*.{js,jsx,ts,tsx,css,md,json}\"",
     "lint": "pnpm lint:format && pnpm lint:fix",
     "type-check": "tsc",
     "release": "node scripts/sign.mjs",
