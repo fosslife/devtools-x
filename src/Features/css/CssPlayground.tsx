@@ -1,5 +1,6 @@
 import { Box, Group, Stack } from "@mantine/core";
 import { Monaco } from "@/Components/MonacoWrapper";
+import { SandboxedPreview } from "@/Components/SandboxedPreview";
 import { useState } from "react";
 
 const htmlBoilerplate = `
@@ -41,11 +42,12 @@ export default function CssPlayground() {
         />
       </Stack>
       {/* <Divider orientation="vertical" /> */}
-      <Box
-        dangerouslySetInnerHTML={{
-          __html: `${html}<style>${css}</style>`,
-        }}
-      ></Box>
+      <Box h="100%" w="50%">
+        <SandboxedPreview
+          title="CSS playground preview"
+          html={`${html}<style>${css}</style>`}
+        />
+      </Box>
     </Group>
   );
 }
