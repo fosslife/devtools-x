@@ -47,7 +47,7 @@
     "convert-units": "^2.3.4",
     "cron-parser": "^5.10.7",
     "cronstrue": "^3.64.0",
-    "cropperjs": "^1.7.0",
+    "cropperjs": "^2.3.1",
     "crypto-js": "^4.2.0",
     "csso": "^5.0.5",
     "date-fns": "^4.4.0",
