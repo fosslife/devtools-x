@@ -11,6 +11,10 @@
     "clipboard-manager:allow-write-text",
     "updater:default",
     "updater:allow-check",
-    "process:allow-restart"
+    "process:allow-restart",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/fosslife/devtools-x/issues/*" }]
+    }
   ]
 }
