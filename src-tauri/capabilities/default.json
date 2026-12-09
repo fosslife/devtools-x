@@ -14,7 +14,31 @@
     "process:allow-restart",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://github.com/fosslife/devtools-x/issues/*" }]
+      "allow": [
+        {
+          "url": "https://github.com/fosslife/devtools-x/issues/*"
+        },
+        {
+          "url": "https://gist.github.com/*"
+        }
+      ]
+    },
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "http://*"
+        },
+        {
+          "url": "https://*"
+        },
+        {
+          "url": "http://*:*"
+        },
+        {
+          "url": "https://*:*"
+        }
+      ]
     }
   ]
 }
