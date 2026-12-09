@@ -12,7 +12,7 @@ mod commands;
 
 use commands::base64_image::base64_image::base64_image;
 use commands::compress::compress::compress;
-use commands::hash::hash::hash;
+use commands::hash::hash::{hash, hash_text};
 use commands::image::images::compress_images;
 use commands::image_compressor::images::compress_images_to_buffer;
 use commands::minify::minify::minifyhtml;
@@ -165,6 +165,7 @@ fn main() {
     // .plugin(tauri_plugin_aptabase::Builder::new("A-EU-0242299228").build())
     .invoke_handler(tauri::generate_handler![
       hash,
+      hash_text,
       ping,
       minifyhtml,
       compress_images,

@@ -1,9 +1,11 @@
-import { Box, LoadingOverlay, Stack } from "@mantine/core";
-import { MD5, SHA1, SHA224, SHA256, SHA512 } from "crypto-js";
-import { useEffect, useState } from "react";
+import { Box, Stack } from "@mantine/core";
+import { useDebouncedCallback } from "@mantine/hooks";
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useRef, useState } from "react";
 
 import { Monaco } from "@/Components/MonacoWrapper";
 import { db } from "@/utils";
+import { showError } from "@/utils/functions";
 import { HashBox } from "./HashBox";
 
 const init = {
@@ -14,10 +16,13 @@ const init = {
   sha224: "",
 };
 
+type Hashes = typeof init;
+
 const Hash = () => {
-  const [hashes, setHashes] = useState(init);
-  const [loading, setLoading] = useState(false);
+  const [hashes, setHashes] = useState<Hashes>(init);
   const [editorText, setEditorText] = useState("Hello World");
+  // Only the newest request may update the boxes, in case replies arrive out of order.
+  const latestRequest = useRef(0);
 
   useEffect(() => {
     // calculate dummy hashes of first text
@@ -32,41 +37,27 @@ const Hash = () => {
     firsthashes();
   }, []);
 
-  // const ellipsify = (state: HashState) =>
-  //   Object.entries(state).reduce((acc, curr) => {
-  //     return {
-  //       ...acc,
-  //       [curr[0]]: `${curr[1].substring(0, 10)}....${curr[1].substring(
-  //         curr[1].length - 10
-  //       )}`,
-  //     };
-  //   }, init);
-
-  const onChange = async (val: string | undefined) => {
-    // calculate hash
+  // Hashing runs in Rust (`hash_text`). Debounced so fast typing in a large text does not send
+  // the whole text over IPC on every keystroke.
+  const updateHashes = useDebouncedCallback(async (val: string) => {
+    const request = ++latestRequest.current;
     if (!val) {
       setHashes({ ...init });
       return;
     }
-    setLoading(true);
-    const md5hash = MD5(val).toString().toUpperCase();
-    const sha1Hash = SHA1(val).toString().toUpperCase();
-    const sha256Hash = SHA256(val).toString().toUpperCase();
-    const sha512Hash = SHA512(val).toString().toUpperCase();
-    const sha224Hash = SHA224(val).toString().toUpperCase();
-    const state = {
-      md5: md5hash,
-      sha1: sha1Hash,
-      sha256: sha256Hash,
-      sha512: sha512Hash,
-      sha224: sha224Hash,
-    };
+    try {
+      const result = await invoke<Hashes>("hash_text", { text: val });
+      if (request === latestRequest.current) setHashes(result);
+    } catch (e) {
+      if (request === latestRequest.current)
+        showError("Couldn't hash the text", e);
+    }
+  }, 150);
 
+  const onChange = (val: string | undefined) => {
+    updateHashes(val ?? "");
+    if (!val) return;
     db.set("hash", val);
-    // set state
-    // setHashes(ellipsify(state));
-    setHashes(state);
-    setLoading(false);
     setEditorText(val);
   };
 
@@ -76,7 +67,6 @@ const Hash = () => {
         height: "100%",
       }}
     >
-      <LoadingOverlay visible={loading} />
       <Monaco
         language="text"
         height="100%"
