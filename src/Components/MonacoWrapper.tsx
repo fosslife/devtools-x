@@ -45,7 +45,7 @@ export const Monaco = ({
   const light = themes.find((t) => t.value === config.editorThemeLight)!;
 
   const applyTheme = (
-    monaco: typeof import("monaco-editor/esm/vs/editor/editor.api"),
+    monaco: typeof import("monaco-editor"),
     theme: { value: string; label: string }
   ) => {
     // hardcoding the path is fine since it's a static import.

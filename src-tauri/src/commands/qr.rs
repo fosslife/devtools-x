@@ -1,19 +1,20 @@
 pub mod qr {
   use std::str::from_utf8;
 
-  use image;
+  use anyhow::{bail, Context, Result};
+
+  use crate::commands::run_blocking;
 
   #[tauri::command]
-  pub fn read_qr(path: String) -> Result<String, String> {
-    let image = match image::open(&path) {
-      Ok(img) => img,
-      Err(e) => return Err(format!("Failed to open image: {}", e)),
-    };
+  pub async fn read_qr(path: String) -> Result<String, String> {
+    run_blocking(move || decode_qr(&path)).await
+  }
 
+  fn decode_qr(path: &str) -> Result<String> {
+    let image = image::open(path).context("Failed to open image")?;
     let img_gray = image.to_luma8();
 
     let mut decoder = quircs::Quirc::default();
-
     let codes = decoder.identify(
       img_gray.width() as usize,
       img_gray.height() as usize,
@@ -36,14 +37,12 @@ pub mod qr {
       }
     }
 
-    if ret.is_empty() {
-      if has_error {
-        Err("Invalid QR code or image format".to_string())
-      } else {
-        Err("No QR code found in image".to_string())
-      }
-    } else {
+    if !ret.is_empty() {
       Ok(ret)
+    } else if has_error {
+      bail!("Invalid QR code or image format")
+    } else {
+      bail!("No QR code found in image")
     }
   }
 }

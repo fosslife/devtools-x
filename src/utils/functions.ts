@@ -15,6 +15,22 @@ interface DialogFilter {
   extensions: string[];
 }
 
+/**
+ * Turns anything thrown or rejected into a readable message. Tauri commands that return
+ * `Result<T, String>` reject with the plain string.
+ */
+export function errorMessage(error: unknown): string {
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
+/** Shows a red notification for a failed action, such as a rejected Tauri command. */
+export function showError(title: string, error: unknown) {
+  console.error(title, error);
+  notifications.show({ title, message: errorMessage(error), color: "red" });
+}
+
 type FileType = "text" | "binary";
 
 type ResponseType<T extends FileType> = T extends "text" ? string : Uint8Array;

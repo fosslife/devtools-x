@@ -17,16 +17,17 @@ import {
 } from "@mantine/core";
 import { Spotlight } from "@mantine/spotlight";
 import { loader } from "@monaco-editor/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { IconSearch } from "@tabler/icons-react";
-import { useShepherdTour } from "react-shepherd";
+import Shepherd from "shepherd.js";
 import steps from "./utils/steps";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
-  ImperativePanelHandle,
+  Group as PanelGroup,
   Panel,
-  PanelGroup,
-  PanelResizeHandle,
+  Separator,
+  useDefaultLayout,
+  usePanelRef,
 } from "react-resizable-panels";
 import { check } from "@tauri-apps/plugin-updater";
 
@@ -139,17 +140,18 @@ function App() {
 
   const { toggleColorScheme } = useMantineColorScheme();
 
-  const tour = useShepherdTour({
-    tourOptions: {
-      defaultStepOptions: {
-        cancelIcon: {
-          enabled: true,
+  const [tour] = useState(
+    () =>
+      new Shepherd.Tour({
+        defaultStepOptions: {
+          cancelIcon: {
+            enabled: true,
+          },
         },
-      },
-      useModalOverlay: true,
-    },
-    steps: steps,
-  });
+        useModalOverlay: true,
+        steps: steps,
+      })
+  );
 
   const [displayLocation, setDisplayLocation] = useState(location);
   const [transitionStage, setTransistionStage] = useState("fadeIn");
@@ -228,35 +230,40 @@ function App() {
 
   const [iconMode, setIconMode] = useState(false);
 
-  const panelRef = useRef<ImperativePanelHandle>(null);
+  const panelRef = usePanelRef();
+  const { defaultLayout, onLayoutChanged } = useDefaultLayout({
+    id: "navbar-layout",
+    storage: localStorage,
+  });
 
   useEffect(() => {
     if (panelRef.current) {
-      panelRef.current.resize(50);
+      panelRef.current.resize("50%");
     }
   }, []);
 
   return (
     <Box className={classes.container}>
-      <PanelGroup direction="horizontal" autoSaveId="navbar-layout">
+      <PanelGroup
+        orientation="horizontal"
+        defaultLayout={defaultLayout}
+        onLayoutChanged={onLayoutChanged}
+      >
         <Panel
           id="navbar"
-          defaultSize={5}
-          maxSize={20}
-          minSize={8}
+          defaultSize="5%"
+          maxSize="20%"
+          minSize="8%"
           collapsible
-          collapsedSize={5}
-          ref={panelRef}
-          onCollapse={() => {
-            setIconMode(true);
-          }}
-          onExpand={() => {
-            setIconMode(false);
+          collapsedSize="5%"
+          panelRef={panelRef}
+          onResize={() => {
+            setIconMode(panelRef.current?.isCollapsed() ?? false);
           }}
         >
           <Navbar iconMode={iconMode} setIconMode={(v) => setIconMode(v)} />
         </Panel>
-        <PanelResizeHandle
+        <Separator
           style={{ backgroundColor: "var(--mantine-color-brand-5)", width: 1 }}
         />
         <Panel>

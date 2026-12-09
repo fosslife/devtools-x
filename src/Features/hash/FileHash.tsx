@@ -2,6 +2,7 @@ import { Button, Group, LoadingOverlay, Stack, Table } from "@mantine/core";
 import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { trackOtherEvent } from "@/utils/analytics";
+import { showError } from "@/utils/functions";
 import * as dialog from "@tauri-apps/plugin-dialog";
 
 const FileHash = () => {
@@ -13,26 +14,28 @@ const FileHash = () => {
   const selectFile = async () => {
     const filePaths = (await dialog.open({
       multiple: true,
-    })) as string[]; // Multiple is true
+    })) as string[] | null; // Multiple is true
+    if (!filePaths?.length) return;
 
     setLoading(true);
-
-    console.time("t1");
-    let hashes = await invoke<Record<string, string>>("hash", {
-      filenames: filePaths,
-    });
-
-    setFileHashes(
-      Object.entries(hashes).map(([key, value]) => ({
-        name: key,
-        hash: value,
-      }))
-    );
-    console.timeEnd("t1");
-    setLoading(false);
-    trackOtherEvent("file_hash", {
-      files: filePaths.length,
-    });
+    try {
+      const hashes = await invoke<Record<string, string>>("hash", {
+        filenames: filePaths,
+      });
+      setFileHashes(
+        Object.entries(hashes).map(([key, value]) => ({
+          name: key,
+          hash: value,
+        }))
+      );
+      trackOtherEvent("file_hash", {
+        files: filePaths.length,
+      });
+    } catch (e) {
+      showError("Couldn't hash the files", e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

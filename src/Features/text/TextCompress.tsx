@@ -1,6 +1,7 @@
 import { Group, Select, Stack, Text, Textarea } from "@mantine/core";
 import { useDebouncedValue, useInputState } from "@mantine/hooks";
 import { invoke } from "@tauri-apps/api/core";
+import { showError } from "@/utils/functions";
 import { useEffect, useState } from "react";
 
 const algorithms = ["gzip", "deflate", "zlib"];
@@ -23,7 +24,9 @@ export default function Compress() {
       setCompressedText(compressed);
     }
 
-    handleCompress(debounced);
+    handleCompress(debounced).catch((e) =>
+      showError("Couldn't compress the text", e)
+    );
   }, [debounced, compressionLevel, algorithm]);
 
   return (

@@ -5,6 +5,7 @@ import * as prettier from "prettier";
 import html from "prettier/plugins/html";
 import { invoke } from "@tauri-apps/api/core";
 import { Copy } from "@/Components/Copy";
+import { errorMessage } from "@/utils/functions";
 import { Monaco } from "@/Components/MonacoWrapper";
 
 export default function HtmlMinifier() {
@@ -26,7 +27,7 @@ export default function HtmlMinifier() {
       setOutput(result);
     } catch (e) {
       console.error(e);
-      setOutput("Error:" + (e as any).message);
+      setOutput("Error: " + errorMessage(e));
     }
   }, [whitespaceSensitivity, mode, input]);
 
@@ -36,7 +37,7 @@ export default function HtmlMinifier() {
       setOutput(op);
     } catch (e) {
       console.error(e);
-      setOutput("Error:" + (e as any).message);
+      setOutput("Error: " + errorMessage(e));
     }
   }, [whitespaceSensitivity, mode, input]);
 

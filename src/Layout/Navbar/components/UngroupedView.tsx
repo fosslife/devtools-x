@@ -90,9 +90,12 @@ export const UngroupedView = ({
                             >
                               <IconMenuOrder />
                             </ActionIcon>
-                            {cloneElement(e.icon as ReactElement, {
-                              size: "16px",
-                            })}
+                            {cloneElement(
+                              e.icon as ReactElement<{ size?: string }>,
+                              {
+                                size: "16px",
+                              }
+                            )}
                             {e.extra ? (
                               <Tooltip label={e.extra}>
                                 <Text

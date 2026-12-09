@@ -25,7 +25,7 @@ jobs:
 
     runs-on: ${{ matrix.settings.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: install dependencies (ubuntu only)
         if: matrix.settings.platform == 'ubuntu-22.04' # This must match the platform value defined above.
@@ -35,12 +35,16 @@ jobs:
         # webkitgtk 4.0 is for Tauri v1 - webkitgtk 4.1 is for Tauri v2.
         # You can remove the one that doesn't apply to your app to speed up the workflow a bit.
 
-      - name: setup node
-        uses: actions/setup-node@v4
+      - name: setup pnpm
+        uses: pnpm/action-setup@v6
         with:
-          node-version-file: package.json
+          version: 12
+
+      - name: setup node
+        uses: actions/setup-node@v7
+        with:
           node-version: lts/*
-          cache: "yarn" # Set this to npm, yarn or pnpm.
+          cache: "pnpm"
 
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -54,7 +58,7 @@ jobs:
           workspaces: "./src-tauri -> target"
 
       - name: install frontend dependencies
-        run: yarn install --immutable # change this to npm or pnpm depending on which one you use
+        run: pnpm install --frozen-lockfile
 
       - name: Install UPX
         if: matrix.settings.platform != 'macos-latest'

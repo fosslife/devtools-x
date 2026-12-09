@@ -5,7 +5,7 @@
 
 version: 2
 updates:
-  - package-ecosystem: "yarn" # See documentation for possible values
+  - package-ecosystem: "npm" # Also covers pnpm (reads pnpm-lock.yaml)
     directory: "./" # Location of package manifests
     schedule:
       interval: "weekly"

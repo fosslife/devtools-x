@@ -9,18 +9,23 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
-          cache: "yarn"
+          node-version: lts/*
+          cache: "pnpm"
 
       - name: Install dependencies
-        run: yarn && yarn add @actions/github
+        run: pnpm install --frozen-lockfile
 
       - name: Create release.json
-        run: yarn release
+        run: pnpm release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

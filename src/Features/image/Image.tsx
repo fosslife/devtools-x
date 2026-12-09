@@ -11,6 +11,7 @@ import {
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { invoke } from "@tauri-apps/api/core";
+import { showError } from "@/utils/functions";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -98,7 +99,7 @@ export default function Image2() {
       })
       .catch((e) => {
         setLoading(false);
-        console.error("Error while resizing image", e);
+        showError("Couldn't compress the image", e);
         console.timeEnd("resize");
       });
   };

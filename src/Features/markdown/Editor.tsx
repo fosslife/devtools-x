@@ -29,7 +29,6 @@ const MarkdownEditor = ({
             value={file}
             language="markdown"
             onEditorMounted={(editor) => {
-              // eslint-disable-next-line
               editor.getContribution(
                 "editor.linkDetector"
               ).openerService._defaultExternalOpener.openExternal = () => {};

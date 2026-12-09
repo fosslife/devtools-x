@@ -21,7 +21,7 @@ export default function Cron() {
   };
   useEffect(() => {
     try {
-      const parsed = parser.parseExpression(cron);
+      const parsed = parser.parse(cron);
       const next = parsed.next().toDate();
       setNextDate(next);
       const nextDate = formatDistance(new Date(), next);
