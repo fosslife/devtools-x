@@ -10,6 +10,8 @@ pub mod images {
   };
   use serde::{Deserialize, Serialize};
 
+  use crate::commands::run_blocking;
+
   #[derive(Debug, Deserialize, Serialize)]
   pub enum ImageFormat {
     Jpeg,
@@ -23,8 +25,19 @@ pub mod images {
     quality: u8,
     format: ImageFormat,
   ) -> Result<Vec<u8>, String> {
+    run_blocking(move || {
+      compress_to_buffer(&image_path, quality, format).map_err(anyhow::Error::msg)
+    })
+    .await
+  }
+
+  fn compress_to_buffer(
+    image_path: &str,
+    quality: u8,
+    format: ImageFormat,
+  ) -> Result<Vec<u8>, String> {
     let time = std::time::Instant::now();
-    let path = Path::new(&image_path);
+    let path = Path::new(image_path);
 
     let img = image::open(path).map_err(|e| e.to_string())?;
 
@@ -38,7 +51,7 @@ pub mod images {
             rgb_img.as_raw(),
             rgb_img.width(),
             rgb_img.height(),
-            ColorType::Rgb8.into()
+            ColorType::Rgb8.into(),
           )
           .map_err(|e| e.to_string())?;
         println!("Time: {:?}", time.elapsed());
@@ -63,7 +76,7 @@ pub mod images {
             rgb_img.as_raw(),
             rgb_img.width(),
             rgb_img.height(),
-            ColorType::Rgb8.into()
+            ColorType::Rgb8.into(),
           )
           .map_err(|e| e.to_string())?;
         println!("Time: {:?}", time.elapsed());

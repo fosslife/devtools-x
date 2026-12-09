@@ -989,21 +989,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dashmap"
-version = "6.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6361d5c062261c78a176addb82d4c821ae42bed6089de0e12603cd25de2059c"
-dependencies = [
- "cfg-if",
- "crossbeam-utils",
- "hashbrown 0.14.5",
- "lock_api",
- "once_cell",
- "parking_lot_core",
- "serde",
-]
-
-[[package]]
 name = "data-encoding"
 version = "2.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1066,7 +1051,6 @@ dependencies = [
  "anyhow",
  "base16ct",
  "base64 0.23.1",
- "dashmap 6.2.1",
  "flate2",
  "image",
  "md-5",
@@ -2818,7 +2802,7 @@ dependencies = [
  "const-str",
  "cssparser 0.37.0",
  "cssparser-color",
- "dashmap 5.5.3",
+ "dashmap",
  "data-encoding",
  "getrandom 0.3.4",
  "indexmap 2.14.2",

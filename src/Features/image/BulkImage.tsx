@@ -13,7 +13,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import classes from "./styles.module.css";
-import { IconArrowRight, IconCheck, IconInfoCircle } from "@tabler/icons-react";
+import {
+  IconArrowRight,
+  IconCheck,
+  IconInfoCircle,
+  IconX,
+} from "@tabler/icons-react";
+import { showError } from "@/utils/functions";
 import { useDisclosure } from "@mantine/hooks";
 import { listen } from "@tauri-apps/api/event";
 import clsx from "clsx";
@@ -21,6 +27,13 @@ import clsx from "clsx";
 type Images = {
   image: string;
   done: boolean;
+  error?: string;
+};
+
+/** Payload of the `image_compressor_progress` event, sent once per image. */
+type Progress = {
+  image: string;
+  error: string | null;
 };
 
 export default function BulkImageCompressor() {
@@ -57,12 +70,15 @@ export default function BulkImageCompressor() {
   };
 
   useEffect(() => {
-    let unlisten = listen<string>("image_compressor_progress", (event) => {
-      setImages((prev) => {
-        let index = prev.findIndex((image) => image.image === event.payload);
-        prev[index].done = true;
-        return [...prev];
-      });
+    let unlisten = listen<Progress>("image_compressor_progress", (event) => {
+      const { image, error } = event.payload;
+      setImages((prev) =>
+        prev.map((i) =>
+          i.image === image
+            ? { ...i, done: !error, error: error ?? undefined }
+            : i
+        )
+      );
     });
 
     return () => {
@@ -80,14 +96,18 @@ export default function BulkImageCompressor() {
       return;
     }
     setLoading(true);
-    invoke("compress_images", {
+    setOutput("");
+    setImages((prev) =>
+      prev.map((i) => ({ ...i, done: false, error: undefined }))
+    );
+    invoke<string>("compress_images", {
       images: images.map((i) => i.image),
       destination,
       quality,
-    }).then((result) => {
-      setOutput(result as string);
-      setLoading(false);
-    });
+    })
+      .then(setOutput)
+      .catch((e) => showError("Couldn't compress the images", e))
+      .finally(() => setLoading(false));
   };
 
   return (
@@ -152,7 +172,15 @@ export default function BulkImageCompressor() {
             key={image.image}
           >
             {image.done && <IconCheck />}
-            <Text>{image.image}</Text>
+            {image.error && <IconX color="var(--mantine-color-red-6)" />}
+            <Stack gap={0} style={{ overflow: "hidden" }}>
+              <Text>{image.image}</Text>
+              {image.error && (
+                <Text size="sm" c="red" style={{ whiteSpace: "normal" }}>
+                  {image.error}
+                </Text>
+              )}
+            </Stack>
           </Box>
         ))}
       </Stack>

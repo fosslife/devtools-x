@@ -1,10 +1,14 @@
 pub mod minify {
   use minify_html::{minify, Cfg};
 
+  use crate::commands::run_blocking;
+
   #[tauri::command]
   pub async fn minifyhtml(input: String) -> Result<String, String> {
-    let cfg = Cfg::new();
-    let minified = minify(input.as_bytes(), &cfg);
-    String::from_utf8(minified).map_err(|e| e.to_string())
+    run_blocking(move || {
+      let minified = minify(input.as_bytes(), &Cfg::new());
+      Ok(String::from_utf8(minified)?)
+    })
+    .await
   }
 }

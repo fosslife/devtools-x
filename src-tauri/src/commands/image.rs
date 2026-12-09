@@ -1,55 +1,67 @@
 pub mod images {
-  use anyhow::Result;
-  use image::codecs::jpeg::JpegEncoder;
+  use anyhow::{anyhow, Context, Result};
+  use image::{codecs::jpeg::JpegEncoder, ExtendedColorType, ImageReader};
   use oxipng::{optimize, InFile, Options, OutFile};
   use rayon::prelude::*;
-  use serde::Deserialize;
+  use serde::Serialize;
   use std::{
     fs::File,
     io::{BufWriter, Write},
-    ops::Deref,
-    path::Path,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+    time::Instant,
   };
   use tauri::Emitter;
-  use tokio::time::Instant;
-  use webp::Encoder as WebPEncoder;
 
-  pub fn compress(img_path: &String, destination: &String, quality: u8) -> Result<()> {
+  use crate::commands::run_blocking;
+
+  #[derive(Debug, Clone, Copy, PartialEq)]
+  enum OutputFormat {
+    Jpeg,
+    Png,
+    Webp,
+  }
+
+  impl OutputFormat {
+    fn extension(self) -> &'static str {
+      match self {
+        OutputFormat::Jpeg => "jpg",
+        OutputFormat::Png => "png",
+        OutputFormat::Webp => "webp",
+      }
+    }
+  }
+
+  /// Compresses one image into `destination` and returns the path written.
+  /// PNG and WebP inputs stay in their format; every other image format is written as JPEG.
+  /// The input format is detected from the file content, not its extension.
+  pub fn compress(img_path: &str, destination: &str, quality: u8) -> Result<PathBuf> {
     let path = Path::new(img_path);
-    let destination_path = Path::new(destination);
-    let img: image::DynamicImage = image::open(path).unwrap();
-    let width = img.width();
-    let height = img.height();
-    let color = img.color();
+    let reader = ImageReader::open(path)
+      .and_then(|r| r.with_guessed_format())
+      .with_context(|| format!("Couldn't open {img_path}"))?;
 
-    let format = match path.extension().unwrap().to_str().unwrap() {
-      "jpg" | "jpeg" => ImageFormat::Jpeg,
-      "png" => ImageFormat::Png,
-      "webp" => ImageFormat::Webp,
-      _ => ImageFormat::Jpeg,
+    let format = match reader.format() {
+      Some(image::ImageFormat::Png) => OutputFormat::Png,
+      Some(image::ImageFormat::WebP) => OutputFormat::Webp,
+      Some(_) => OutputFormat::Jpeg,
+      None => return Err(anyhow!("{img_path} is not a supported image")),
     };
 
-    let output_extention = match format {
-      ImageFormat::Jpeg => "jpg",
-      ImageFormat::Png => "png",
-      ImageFormat::Webp => "webp",
+    let file_name = path
+      .with_extension(format!("compression.{}", format.extension()))
+      .file_name()
+      .map(|name| name.to_owned())
+      .with_context(|| format!("{img_path} has no file name"))?;
+    let output_path = Path::new(destination).join(file_name);
+    let create_output = || {
+      File::create(&output_path)
+        .with_context(|| format!("Couldn't write to {}", output_path.display()))
     };
-
-    let output_path = path.with_extension(format!("compression.{}", output_extention));
-    //  output path is dir, join with file name
-    let output_path = destination_path.join(output_path.file_name().unwrap());
-    let output_file = File::create(output_path.clone()).unwrap();
-    let writer = BufWriter::new(output_file);
 
     match format {
-      ImageFormat::Jpeg => {
-        let mut encoder = JpegEncoder::new_with_quality(writer, quality);
-        encoder
-          .encode(&img.into_bytes(), width, height, color.into())
-          .unwrap();
-      }
-      ImageFormat::Png => {
-        let input = InFile::Path(path.to_path_buf());
+      OutputFormat::Png => {
+        // oxipng reads the file itself, so the image is never decoded here.
         let output = OutFile::Path {
           path: Some(output_path.clone()),
           preserve_attrs: true,
@@ -58,26 +70,50 @@ pub mod images {
           force: true,
           ..Default::default()
         };
-        optimize(&input, &output, &options).unwrap();
+        optimize(&InFile::Path(path.to_path_buf()), &output, &options)
+          .with_context(|| format!("Couldn't compress {img_path}"))?;
       }
-      ImageFormat::Webp => {
-        let encoder = WebPEncoder::from_image(&img).unwrap();
-        let webpmem = encoder.encode(quality as f32);
-        let mut webpfile = File::create(output_path.clone()).unwrap();
-        webpfile.write_all(&webpmem.deref()).unwrap();
+      OutputFormat::Jpeg => {
+        let img = reader
+          .decode()
+          .with_context(|| format!("Couldn't decode {img_path}"))?;
+        // The JPEG encoder only accepts 8-bit RGB or grayscale, so drop alpha and extra depth.
+        let rgb = img.to_rgb8();
+        let mut encoder = JpegEncoder::new_with_quality(BufWriter::new(create_output()?), quality);
+        encoder
+          .encode(
+            rgb.as_raw(),
+            rgb.width(),
+            rgb.height(),
+            ExtendedColorType::Rgb8,
+          )
+          .with_context(|| format!("Couldn't compress {img_path}"))?;
+      }
+      OutputFormat::Webp => {
+        let img = reader
+          .decode()
+          .with_context(|| format!("Couldn't decode {img_path}"))?;
+        let encoded = webp::Encoder::from_image(&img)
+          .map_err(|e| anyhow!("Couldn't compress {img_path}: {e}"))?
+          .encode(f32::from(quality));
+        create_output()?
+          .write_all(&encoded)
+          .with_context(|| format!("Couldn't write to {}", output_path.display()))?;
       }
     }
 
-    Ok(())
+    Ok(output_path)
   }
 
-  #[derive(Debug, Clone, Copy, Deserialize)]
-  pub enum ImageFormat {
-    Jpeg,
-    Png,
-    Webp,
+  /// Sent once per image. `error` is set when that image failed.
+  #[derive(Debug, Clone, Serialize)]
+  struct Progress {
+    image: String,
+    error: Option<String>,
   }
 
+  /// Compresses every image, continuing past failures. Each image reports its own result
+  /// through the `image_compressor_progress` event.
   #[tauri::command]
   pub async fn compress_images(
     images: Vec<String>,
@@ -85,28 +121,104 @@ pub mod images {
     quality: u8,
     window: tauri::Window,
   ) -> Result<String, String> {
-    let parent_start = Instant::now();
-    images.par_iter().for_each(|image| {
+    let quality = quality.clamp(1, 100);
+    run_blocking(move || {
       let start = Instant::now();
-      let done: std::prelude::v1::Result<(), anyhow::Error> =
-        compress(image, &destination, quality);
-      match done {
-        Ok(_) => {
-          window.emit("image_compressor_progress", image).unwrap();
+      let failed = AtomicUsize::new(0);
+      images.par_iter().for_each(|image| {
+        let error = compress(image, &destination, quality)
+          .err()
+          .map(|e| format!("{e:#}"));
+        if error.is_some() {
+          failed.fetch_add(1, Ordering::Relaxed);
         }
-        Err(e) => println!("{} failed to compress: {:?}", image, e),
-      }
-      let end = start.elapsed();
-      println!("{} compressed in: {:?} ms", image, end.as_millis());
-    });
-    let parent_end = parent_start.elapsed();
-    println!(
-      "all images compression took: {:?} ms",
-      parent_end.as_millis(),
-    );
-    Ok(format!(
-      "all images compressed in: {:?} ms",
-      parent_end.as_millis()
-    ))
+        let progress = Progress {
+          image: image.clone(),
+          error,
+        };
+        // Emitting only fails if the window is gone; then nobody is waiting for progress.
+        let _ = window.emit("image_compressor_progress", progress);
+      });
+
+      let failed = failed.into_inner();
+      let elapsed = start.elapsed().as_millis();
+      Ok(if failed == 0 {
+        format!("All {} images compressed in {elapsed} ms", images.len())
+      } else {
+        format!(
+          "{} of {} images compressed in {elapsed} ms; {failed} failed",
+          images.len() - failed,
+          images.len()
+        )
+      })
+    })
+    .await
+  }
+
+  #[cfg(test)]
+  #[allow(clippy::unwrap_used)]
+  mod tests {
+    use super::*;
+
+    /// A fresh, empty directory for one test.
+    fn temp_dir(name: &str) -> PathBuf {
+      let dir = std::env::temp_dir().join(format!("devtools-x-image-test-{name}"));
+      let _ = std::fs::remove_dir_all(&dir);
+      std::fs::create_dir_all(&dir).unwrap();
+      dir
+    }
+
+    fn s(path: &Path) -> &str {
+      path.to_str().unwrap()
+    }
+
+    #[test]
+    fn image_with_alpha_in_other_format_becomes_jpeg() {
+      let dir = temp_dir("alpha");
+      let input = dir.join("transparent.bmp");
+      image::RgbaImage::new(8, 8)
+        .save_with_format(&input, image::ImageFormat::Bmp)
+        .unwrap();
+      let output = compress(s(&input), s(&dir), 50).unwrap();
+      assert_eq!(output, dir.join("transparent.compression.jpg"));
+      assert!(output.exists());
+    }
+
+    #[test]
+    fn uppercase_png_is_detected_by_content() {
+      let dir = temp_dir("upper");
+      let input = dir.join("shot.PNG");
+      image::RgbaImage::new(8, 8)
+        .save_with_format(&input, image::ImageFormat::Png)
+        .unwrap();
+      let output = compress(s(&input), s(&dir), 50).unwrap();
+      assert_eq!(output, dir.join("shot.compression.png"));
+      assert!(output.exists());
+    }
+
+    #[test]
+    fn non_image_file_is_an_error() {
+      let dir = temp_dir("text");
+      let input = dir.join("notes");
+      std::fs::write(&input, "not an image").unwrap();
+      assert!(compress(s(&input), s(&dir), 50).is_err());
+    }
+
+    #[test]
+    fn missing_file_is_an_error() {
+      let dir = temp_dir("missing");
+      assert!(compress(s(&dir.join("nope.jpg")), s(&dir), 50).is_err());
+    }
+
+    #[test]
+    fn missing_destination_is_an_error() {
+      let dir = temp_dir("dest");
+      let input = dir.join("photo.bmp");
+      image::RgbImage::new(8, 8)
+        .save_with_format(&input, image::ImageFormat::Bmp)
+        .unwrap();
+      let err = compress(s(&input), s(&dir.join("no/such/dir")), 50).unwrap_err();
+      assert!(format!("{err:#}").contains("Couldn't write to"));
+    }
   }
 }

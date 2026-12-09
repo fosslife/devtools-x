@@ -7,6 +7,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { invoke } from "@tauri-apps/api/core";
+import { errorMessage } from "@/utils/functions";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 
@@ -17,17 +18,18 @@ type PingResponse = {
   size: number;
   source: string;
   sequence: number;
-  ttl: number;
+  ttl: number | null;
   time: number;
 };
 
 type PingSummary = {
   transmitted: number;
   received: number;
-  min: number;
-  avg: number;
-  max: number;
-  mdev: number;
+  // null when no replies arrived
+  min: number | null;
+  avg: number | null;
+  max: number | null;
+  mdev: number | null;
 };
 
 export default function Ping() {
@@ -37,6 +39,7 @@ export default function Ping() {
 
   const [res, setRes] = useState<PingResponse[]>();
   const [summary, setSummary] = useState<PingSummary>();
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const unlisten = listen<PingResponse>("ping-response", (e) => {
@@ -65,17 +68,25 @@ export default function Ping() {
         overflow: "auto",
       }}
     >
-      <Group wrap="nowrap">
+      <Group wrap="nowrap" align="flex-start">
         <TextInput
           w={"90%"}
-          placeholder="Enter URL"
+          placeholder="Hostname or IP address, like github.com"
           value={url}
-          onChange={(e) => setUrl(e.currentTarget.value)}
+          error={error}
+          onChange={(e) => {
+            setUrl(e.currentTarget.value);
+            setError(null);
+          }}
         />
         <Button
           onClick={() => {
             setRes(undefined);
-            invoke<string>("ping", { url: url, count: count, timeout: 1 });
+            setSummary(undefined);
+            setError(null);
+            invoke("ping", { url: url, count: count, timeout: 1 }).catch((e) =>
+              setError(errorMessage(e))
+            );
           }}
         >
           Ping
@@ -116,10 +127,10 @@ export default function Ping() {
           </Text>
           {summary.received > 1 && (
             <>
-              <Text>round-trip min = {summary.min.toFixed(2)} ms</Text>
-              <Text>round-trip avg = {summary.avg.toFixed(2)} ms</Text>
-              <Text>round-trip max = {summary.max.toFixed(2)} ms</Text>
-              <Text>round-trip mdev = {summary.mdev.toFixed(2)} ms</Text>
+              <Text>round-trip min = {summary.min?.toFixed(2)} ms</Text>
+              <Text>round-trip avg = {summary.avg?.toFixed(2)} ms</Text>
+              <Text>round-trip max = {summary.max?.toFixed(2)} ms</Text>
+              <Text>round-trip mdev = {summary.mdev?.toFixed(2)} ms</Text>
             </>
           )}
         </Stack>

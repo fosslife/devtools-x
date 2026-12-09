@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Copy } from "@/Components/Copy";
 import { invoke } from "@tauri-apps/api/core";
+import { showError } from "@/utils/functions";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import * as fs from "@tauri-apps/plugin-fs";
 
@@ -23,11 +24,13 @@ const Base64 = () => {
     if (!file) return;
     invoke<string>("base64_image", {
       filePath: file,
-    }).then((res) => {
-      if (res) {
-        setOutput(res);
-      }
-    });
+    })
+      .then((res) => {
+        if (res) {
+          setOutput(res);
+        }
+      })
+      .catch((e) => showError("Couldn't read the image", e));
   };
 
   const downloadFile = async () => {
