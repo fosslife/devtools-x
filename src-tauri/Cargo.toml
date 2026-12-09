@@ -39,6 +39,8 @@ base64 = "0.23.1"
 flate2 = "1.1"
 quircs = "0.10.3"
 tauri-plugin-process = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-http = "2"
 
 [dependencies.tauri-plugin-sql]
 features = ["sqlite"] # or "postgres", or "mysql"

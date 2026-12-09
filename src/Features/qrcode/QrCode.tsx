@@ -4,6 +4,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import QRCodeJS, { QRCodeErrorCorrectionLevel } from "qrcode";
 import { useEffect, useState } from "react";
 import * as fs from "@tauri-apps/plugin-fs";
+import { showError } from "@/utils/functions";
 
 export default function QrCode() {
   const [input, setInput] = useState("https://fosslife.com");
@@ -38,14 +39,14 @@ export default function QrCode() {
     if (!downloadPath) return;
     if (!url) return;
 
-    // fs.writeBinaryFile({
-    //   contents: await fetch(url).then((res) => res.arrayBuffer()),
-    //   path: downloadPath,
-    // });
-    const response = await fetch(url);
-    const arrayBuffer = await response.arrayBuffer();
-    const uint8Array = new Uint8Array(arrayBuffer);
-    fs.writeFile(downloadPath, uint8Array);
+    try {
+      // Decode the data URL directly: fetch() on a data: URL is blocked by the CSP (connect-src).
+      const base64 = url.slice(url.indexOf(",") + 1);
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      await fs.writeFile(downloadPath, bytes);
+    } catch (e) {
+      showError("Couldn't save the QR code", e);
+    }
   };
 
   return (

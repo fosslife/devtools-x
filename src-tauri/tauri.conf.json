@@ -84,7 +84,7 @@
           "tauri:",
           "asset:"
         ],
-        "worker-src": ["'self'", "blob:", "https://unpkg.com"],
+        "worker-src": ["'self'", "blob:"],
         "script-src": ["'self'", "'unsafe-inline'"],
         "style-src": ["'self'", "'unsafe-inline'"]
       }
