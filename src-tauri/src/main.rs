@@ -12,12 +12,15 @@ mod commands;
 
 use commands::base64_image::base64_image::base64_image;
 use commands::compress::compress::compress;
-use commands::hash::hash::hash;
+use commands::hash::hash::{hash, hash_text};
 use commands::image::images::compress_images;
 use commands::image_compressor::images::compress_images_to_buffer;
 use commands::minify::minify::minifyhtml;
 use commands::ping::ping::ping;
 use commands::qr::qr::read_qr;
+use commands::settings::settings::{
+  backup_settings, set_aside_if_corrupt, settings_path, take_settings_recovery, SettingsRecovery,
+};
 
 fn main() {
   // Todo move to different file
@@ -157,18 +160,32 @@ fn main() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_clipboard_manager::init())
+    .plugin(tauri_plugin_opener::init())
+    .plugin(tauri_plugin_http::init())
     // .plugin(tauri_plugin_aptabase::Builder::new("A-EU-0242299228").build())
     .invoke_handler(tauri::generate_handler![
       hash,
+      hash_text,
       ping,
       minifyhtml,
       compress_images,
       base64_image,
       compress,
       compress_images_to_buffer,
-      read_qr
+      read_qr,
+      take_settings_recovery,
+      backup_settings
     ])
     .setup(|app| {
+      // Before the window (and so the store) loads: keep a copy of a settings file that cannot
+      // be parsed, instead of letting it be overwritten with defaults.
+      let set_aside = settings_path(app.handle()).and_then(|path| set_aside_if_corrupt(&path));
+      let set_aside = set_aside.unwrap_or_else(|e| {
+        eprintln!("Could not check the settings file: {e:#}");
+        None
+      });
+      app.manage(SettingsRecovery(std::sync::Mutex::new(set_aside)));
+
       #[cfg(desktop)]
       let res = app
         .handle()

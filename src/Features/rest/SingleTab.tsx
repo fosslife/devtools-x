@@ -10,10 +10,24 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
+import { fetch } from "@tauri-apps/plugin-http";
 import { useState } from "react";
 
 import { Monaco } from "@/Components/MonacoWrapper";
+import { errorMessage } from "@/utils/functions";
 import { Params } from "./Params";
+
+/** Editor language for a response body: parsed JSON, or a guess from the Content-Type header. */
+function responseLanguage(body: unknown, contentType?: string) {
+  if (typeof body !== "string") return "json";
+  const type = (contentType ?? "").toLowerCase();
+  if (type.includes("html")) return "html";
+  if (type.includes("xml")) return "xml";
+  if (type.includes("css")) return "css";
+  if (type.includes("javascript")) return "javascript";
+  if (type.includes("yaml")) return "yaml";
+  return "plaintext";
+}
 
 export type ParamType = { key: string; value: string; enabled: boolean };
 
@@ -56,39 +70,41 @@ export const SingleTab = ({ t }: { t: number }) => {
   const makeRequest = async () => {
     setResponse(null);
     setError(null);
-    const paramsCopy = [...params];
-    const headersCopy = [...headers];
+    setStatusText("");
     const t1 = performance.now();
 
-    const res = await fetch(url, {
-      method,
-      headers: parseKV(headersCopy),
-      body: !["GET", "HEAD"].includes(method)
-        ? JSON.stringify(parseKV(paramsCopy))
-        : undefined,
-    }).catch((e) => setError(e.message));
-
     try {
+      // Sent from Rust by tauri-plugin-http, so the app's CSP (connect-src) and CORS don't apply.
+      const res = await fetch(url, {
+        method,
+        headers: parseKV(headers),
+        body: !["GET", "HEAD"].includes(method)
+          ? JSON.stringify(parseKV(params))
+          : undefined,
+      });
       const t2 = performance.now();
-      if (res) {
-        console.debug(res); // Keeping for dbg
-        if (method === "HEAD") {
-          setStatusText(`${res.status} - ${res.statusText || res.ok}`);
-          setResponse({ headers: Object.fromEntries(res.headers), body: {} });
+      const responseHeaders = Object.fromEntries(res.headers);
 
-          return;
-        }
-        setStatusText(
-          `${res.status} - ${res.statusText}  Time: ${(t2 - t1).toFixed(2)}ms`
-        );
-        setResponse({
-          body: await res.json(),
-          headers: Object.fromEntries(res.headers),
-        });
+      if (method === "HEAD") {
+        setStatusText(`${res.status} - ${res.statusText || res.ok}`);
+        setResponse({ headers: responseHeaders, body: "" });
+        return;
       }
+
+      setStatusText(
+        `${res.status} - ${res.statusText}  Time: ${(t2 - t1).toFixed(2)}ms`
+      );
+      const text = await res.text();
+      let body: unknown = text;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        // Not JSON: show the body as text.
+      }
+      setResponse({ body, headers: responseHeaders });
     } catch (e) {
       console.error(e);
-      setError((e as Error).message);
+      setError(errorMessage(e));
     }
   };
 
@@ -161,7 +177,7 @@ export const SingleTab = ({ t }: { t: number }) => {
         <Divider />
         <Stack>
           {statusText && <Text c="dimmed">{statusText}</Text>}
-          {response?.body && (
+          {response && (
             <Tabs defaultValue={"response"} variant="outline">
               <Tabs.List>
                 <Tabs.Tab value="response">Response</Tabs.Tab>
@@ -176,8 +192,15 @@ export const SingleTab = ({ t }: { t: number }) => {
                     options={{
                       automaticLayout: true,
                     }}
-                    language="json"
-                    value={JSON.stringify(response.body, null, 2)}
+                    language={responseLanguage(
+                      response.body,
+                      response.headers["content-type"]
+                    )}
+                    value={
+                      typeof response.body === "string"
+                        ? response.body
+                        : JSON.stringify(response.body, null, 2)
+                    }
                   />
                 </Tabs.Panel>
                 <Tabs.Panel value="headers">

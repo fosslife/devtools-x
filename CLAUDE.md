@@ -27,6 +27,8 @@ Rust commands have unit tests (`cd src-tauri && cargo test`; one test: `cargo te
 
 A Husky pre-commit hook runs lint-staged. It runs prettier over the whole repo and `eslint --fix` on `src`.
 
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `master` (Linux only). The frontend job runs `pnpm format:check`, `eslint ./src --max-warnings 0` and `pnpm build`. The Rust job runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`, so any clippy warning fails CI.
+
 ### TypeScript 7 / typescript-eslint quirk
 
 `tsc` is TypeScript 7 (the Go port), which has no JS compiler API. `.pnpmfile.cjs` rewrites typescript-eslint's dependencies during install so that it gets TypeScript 6 privately. Do not remove this hook until typescript-eslint supports TS 7.

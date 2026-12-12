@@ -1,5 +1,6 @@
 import { Box, Button, Group, Stack } from "@mantine/core";
 import { Monaco } from "@/Components/MonacoWrapper";
+import { SandboxedPreview } from "@/Components/SandboxedPreview";
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readTextFile } from "@tauri-apps/plugin-fs";
@@ -36,14 +37,9 @@ export default function SvgPreview() {
         />
       </Stack>
       {/* <Divider orientation="vertical" /> */}
-      <Box
-        bg="white"
-        h="100vh"
-        w="100%"
-        dangerouslySetInnerHTML={{
-          __html: `${svg}`,
-        }}
-      ></Box>
+      <Box h="100%" w="100%">
+        <SandboxedPreview title="SVG preview" html={svg} />
+      </Box>
     </Group>
   );
 }

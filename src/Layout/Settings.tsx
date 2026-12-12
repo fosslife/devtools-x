@@ -14,8 +14,12 @@ import { IconCheck, IconMoon, IconSun, IconX } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
 import { version } from "../../package.json";
 
-import { db } from "@/utils";
-import { openFileAndGetData, saveDataToFile } from "@/utils/functions";
+import { db, invalidSettingsKeys } from "@/utils";
+import {
+  openFileAndGetData,
+  saveDataToFile,
+  showError,
+} from "@/utils/functions";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { useLocalStorage } from "@mantine/hooks";
 import { useAppContext } from "@/Contexts/AppContextProvider";
@@ -82,21 +86,32 @@ export const Settings = () => {
       "text"
     );
     try {
-      const parsed = JSON.parse(contents);
-      Object.entries(parsed).map(([key, value]) => {
-        db.set(key, value);
-      });
+      const parsed: unknown = JSON.parse(contents);
+      if (
+        typeof parsed !== "object" ||
+        parsed === null ||
+        Array.isArray(parsed)
+      ) {
+        throw new Error("The file is not a DevTools-X settings backup.");
+      }
+      const invalid = invalidSettingsKeys(parsed as Record<string, unknown>);
+      if (invalid.length > 0) {
+        throw new Error(
+          `These settings in the backup have invalid values: ${invalid.join(", ")}`
+        );
+      }
+      await Promise.all(
+        Object.entries(parsed).map(([key, value]) => db.set(key, value))
+      );
+      await db.save();
       notifications.show({
         title: "Success!",
         message: "Settings restored successfully, refreshing UI now",
         autoClose: 2000,
         onClose: () => window.location.reload(),
       });
-    } catch {
-      notifications.show({
-        title: "Error!",
-        message: "Invalid backup file",
-      });
+    } catch (e) {
+      showError("Invalid backup file", e);
     }
   };
 

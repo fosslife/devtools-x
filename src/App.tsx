@@ -37,7 +37,9 @@ import { data, Navbar } from "./Layout/Navbar";
 import { Settings } from "./Layout/Settings";
 import { useDisclosure, useWindowEvent } from "@mantine/hooks";
 import { trackOtherEvent, trackPageView } from "./utils/analytics";
-import { db } from "./utils";
+import { db, startupNotices } from "./utils";
+import { notifications } from "@mantine/notifications";
+import { ErrorBoundary } from "./Components/ErrorBoundary";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { relaunch } from "@tauri-apps/plugin-process";
 
@@ -156,6 +158,13 @@ function App() {
   const [displayLocation, setDisplayLocation] = useState(location);
   const [transitionStage, setTransistionStage] = useState("fadeIn");
   const [settingsOpened, setSettingsOpened] = useState(false);
+
+  useEffect(() => {
+    // splice empties the list, so StrictMode's second run shows nothing twice.
+    for (const notice of startupNotices.splice(0)) {
+      notifications.show({ ...notice, color: "yellow", autoClose: false });
+    }
+  }, []);
 
   useEffect(() => {
     async function init() {
@@ -279,73 +288,81 @@ function App() {
             }}
           >
             <Stack gap={2} h="100%">
-              <Routes location={displayLocation}>
-                <Route
-                  path="/"
-                  element={
-                    <Welcome
-                      openSettings={(t: boolean) => setSettingsOpened(t)}
-                    />
-                  }
-                ></Route>
-                <Route
-                  path="/json-formatter"
-                  element={<JsonFormatter />}
-                ></Route>
-                <Route path="/hash-text" element={<Hash />}></Route>
-                <Route path="/hash-file" element={<FileHash />}></Route>
-                <Route path="/password" element={<Random />}></Route>
-                <Route path="/jwt" element={<JWT />}></Route>
-                <Route path="/nums" element={<Nums />}></Route>
-                <Route path="/sql" element={<Sql />}></Route>
-                <Route path="/colors" element={<Colors />}></Route>
-                <Route path="/harmonies" element={<ColorHarmonies />}></Route>
-                <Route path="/color-testing" element={<ColorTesting />}></Route>
-                <Route path="/regex" element={<RegexTester />}></Route>
-                <Route path="/diff" element={<TextDiff />}></Route>
-                <Route path="/text" element={<TextUtils />}></Route>
-                <Route path="/markdown" element={<Markdown />}></Route>
-                <Route path="/readme" element={<Readme />}></Route>
-                <Route path="/yamljson" element={<YamlJson />}></Route>
-                <Route path="/snippets" element={<Snippets />}></Route>
-                <Route path="/pastebin" element={<Pastebin />}></Route>
-                <Route path="/repl" element={<Repl />}></Route>
-                <Route path="/image" element={<Image />}></Route>
-                <Route path="/bulk-image" element={<BulkImage />}></Route>
-                <Route path="/units" element={<UnitConverter />}></Route>
-                <Route path="/playground" element={<Playground />}></Route>
-                <Route path="/rest" element={<Rest />}></Route>
-                <Route path="/epoch" element={<Epoch />}></Route>
-                <Route path="/stateless" element={<Stateless />}></Route>
-                <Route path="/base64-image" element={<Base64Image />}></Route>
-                <Route path="/base64-text" element={<Base64Text />}></Route>
-                <Route path="/quicktype" element={<Quicktpe />}></Route>
-                <Route path="/ping" element={<Ping />}></Route>
-                <Route path="/html-minifier" element={<HtmlMinifier />}></Route>
-                <Route path="/css-minifier" element={<CssMinifier />}></Route>
-                <Route path="/js-minifier" element={<JsMinifier />}></Route>
-                <Route path="/url-parser" element={<UrlParser />}></Route>
-                <Route path="/url-encoder" element={<UrlEncoder />}></Route>
-                <Route path="/html-preview" element={<HtmlPreview />}></Route>
-                <Route path="/lorem" element={<Lorem />}></Route>
-                <Route path="/qrcode" element={<QrCode />}></Route>
-                <Route path="/pdf-reader" element={<PdfReader />}></Route>
-                <Route path="/cron" element={<Cron />}></Route>
-                <Route path="/ids" element={<Ids />}></Route>
-                <Route path="/compress" element={<Compress />}></Route>
-                <Route path="/faker" element={<Faker />}></Route>
-                <Route
-                  path="/cssplayground"
-                  element={<CssPlayground />}
-                ></Route>
-                <Route path="/svg-preview" element={<SvgPreview />}></Route>
-                <Route path="/qrcode-reader" element={<QrReadcer />}></Route>
-                <Route
-                  path="/hmac-generator"
-                  element={<HmacGenerator />}
-                ></Route>
-                <Route path="/image-crop" element={<ImageCrop />}></Route>
-              </Routes>
+              <ErrorBoundary scope="tool" path={displayLocation.pathname}>
+                <Routes location={displayLocation}>
+                  <Route
+                    path="/"
+                    element={
+                      <Welcome
+                        openSettings={(t: boolean) => setSettingsOpened(t)}
+                      />
+                    }
+                  ></Route>
+                  <Route
+                    path="/json-formatter"
+                    element={<JsonFormatter />}
+                  ></Route>
+                  <Route path="/hash-text" element={<Hash />}></Route>
+                  <Route path="/hash-file" element={<FileHash />}></Route>
+                  <Route path="/password" element={<Random />}></Route>
+                  <Route path="/jwt" element={<JWT />}></Route>
+                  <Route path="/nums" element={<Nums />}></Route>
+                  <Route path="/sql" element={<Sql />}></Route>
+                  <Route path="/colors" element={<Colors />}></Route>
+                  <Route path="/harmonies" element={<ColorHarmonies />}></Route>
+                  <Route
+                    path="/color-testing"
+                    element={<ColorTesting />}
+                  ></Route>
+                  <Route path="/regex" element={<RegexTester />}></Route>
+                  <Route path="/diff" element={<TextDiff />}></Route>
+                  <Route path="/text" element={<TextUtils />}></Route>
+                  <Route path="/markdown" element={<Markdown />}></Route>
+                  <Route path="/readme" element={<Readme />}></Route>
+                  <Route path="/yamljson" element={<YamlJson />}></Route>
+                  <Route path="/snippets" element={<Snippets />}></Route>
+                  <Route path="/pastebin" element={<Pastebin />}></Route>
+                  <Route path="/repl" element={<Repl />}></Route>
+                  <Route path="/image" element={<Image />}></Route>
+                  <Route path="/bulk-image" element={<BulkImage />}></Route>
+                  <Route path="/units" element={<UnitConverter />}></Route>
+                  <Route path="/playground" element={<Playground />}></Route>
+                  <Route path="/rest" element={<Rest />}></Route>
+                  <Route path="/epoch" element={<Epoch />}></Route>
+                  <Route path="/stateless" element={<Stateless />}></Route>
+                  <Route path="/base64-image" element={<Base64Image />}></Route>
+                  <Route path="/base64-text" element={<Base64Text />}></Route>
+                  <Route path="/quicktype" element={<Quicktpe />}></Route>
+                  <Route path="/ping" element={<Ping />}></Route>
+                  <Route
+                    path="/html-minifier"
+                    element={<HtmlMinifier />}
+                  ></Route>
+                  <Route path="/css-minifier" element={<CssMinifier />}></Route>
+                  <Route path="/js-minifier" element={<JsMinifier />}></Route>
+                  <Route path="/url-parser" element={<UrlParser />}></Route>
+                  <Route path="/url-encoder" element={<UrlEncoder />}></Route>
+                  <Route path="/html-preview" element={<HtmlPreview />}></Route>
+                  <Route path="/lorem" element={<Lorem />}></Route>
+                  <Route path="/qrcode" element={<QrCode />}></Route>
+                  <Route path="/pdf-reader" element={<PdfReader />}></Route>
+                  <Route path="/cron" element={<Cron />}></Route>
+                  <Route path="/ids" element={<Ids />}></Route>
+                  <Route path="/compress" element={<Compress />}></Route>
+                  <Route path="/faker" element={<Faker />}></Route>
+                  <Route
+                    path="/cssplayground"
+                    element={<CssPlayground />}
+                  ></Route>
+                  <Route path="/svg-preview" element={<SvgPreview />}></Route>
+                  <Route path="/qrcode-reader" element={<QrReadcer />}></Route>
+                  <Route
+                    path="/hmac-generator"
+                    element={<HmacGenerator />}
+                  ></Route>
+                  <Route path="/image-crop" element={<ImageCrop />}></Route>
+                </Routes>
+              </ErrorBoundary>
             </Stack>
           </Group>
         </Panel>

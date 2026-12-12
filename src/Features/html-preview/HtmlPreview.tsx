@@ -1,11 +1,11 @@
 import { Group, Stack } from "@mantine/core";
-import { Interweave } from "interweave";
 import { useState } from "react";
 import { Monaco } from "@/Components/MonacoWrapper";
+import { SandboxedPreview } from "@/Components/SandboxedPreview";
 
 const input = `<h2>HTML Preview</h2>
 <p>Enter HTML in the textarea below and see the preview here</p>
-<i>It supports all HTML tags and attributes</i>
+<i>HTML and CSS render as in a browser. Scripts are turned off.</i>
 `;
 
 export default function HtmlPreview() {
@@ -18,7 +18,7 @@ export default function HtmlPreview() {
           setValue={(e) => setHtml(e as string)}
           language="html"
         />
-        <Interweave content={html} />
+        <SandboxedPreview title="HTML preview" html={html} />
       </Group>
     </Stack>
   );

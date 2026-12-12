@@ -26,6 +26,8 @@ type ImageType = "Jpeg" | "Png" | "Webp";
 export default function Image2() {
   const [imageSrc, setImageSrc] = useState("");
   const [converted, setConverted] = useState<string | null>(null);
+  // The compressed image itself, kept for Save: fetch() on the blob: URL is blocked by the CSP.
+  const [convertedBytes, setConvertedBytes] = useState<Uint8Array | null>(null);
   const [quality, setQuality] = useState(50);
   const [doubouncedQuality] = useDebouncedValue(quality, 500);
   const [imageType, setImageType] = useState<ImageType>("Jpeg");
@@ -85,7 +87,8 @@ export default function Image2() {
       format: imageType,
     })
       .then((buff) => {
-        const blob = new Blob([new Uint8Array(buff)], {
+        const bytes = new Uint8Array(buff);
+        const blob = new Blob([bytes], {
           type: "image/jpeg",
         });
         const url = URL.createObjectURL(blob);
@@ -96,6 +99,7 @@ export default function Image2() {
         });
         setLoading(false);
         setConverted(url);
+        setConvertedBytes(bytes);
       })
       .catch((e) => {
         setLoading(false);
@@ -105,7 +109,7 @@ export default function Image2() {
   };
 
   const download = async () => {
-    if (!converted) return;
+    if (!convertedBytes) return;
     const downloadPath = await save({
       defaultPath: `compressed.${quality}.${imageType.toLowerCase()}`,
       filters: [{ name: "images", extensions: [imageType.toLowerCase()] }],
@@ -114,10 +118,11 @@ export default function Image2() {
 
     if (!downloadPath) return;
 
-    const blob = await fetch(converted).then((x) => x.blob());
-
-    const buffer = await blob.arrayBuffer();
-    writeFile(downloadPath, new Uint8Array(buffer));
+    try {
+      await writeFile(downloadPath, convertedBytes);
+    } catch (e) {
+      showError("Couldn't save the image", e);
+    }
   };
 
   useEffect(() => {

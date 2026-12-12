@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
 import App from "./App";
+import { ErrorBoundary } from "./Components/ErrorBoundary";
 import { AppContextProvider } from "./Contexts/AppContextProvider";
 import { theme } from "./Theme";
 
@@ -19,18 +20,16 @@ root.render(
   <React.StrictMode>
     <BrowserRouter>
       <MantineProvider theme={theme} defaultColorScheme={"dark"}>
-        <Notifications
-          styles={{
-            root: {
-              position: "fixed",
-              top: 20,
-              right: 20,
-            },
-          }}
-        />
-        <AppContextProvider>
-          <App />
-        </AppContextProvider>
+        <Notifications position="top-right" />
+        <ErrorBoundary
+          scope="app"
+          path={window.location.pathname}
+          onRetry={() => window.location.reload()}
+        >
+          <AppContextProvider>
+            <App />
+          </AppContextProvider>
+        </ErrorBoundary>
       </MantineProvider>
     </BrowserRouter>
   </React.StrictMode>

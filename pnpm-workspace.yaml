@@ -1,7 +1,10 @@
 allowBuilds:
-  '@swc/core': true
+  "@swc/core": true
   canvas: true
   esbuild: true
   simple-base-converter: true
 overrides:
   dompurify: ^3.5.0
+  # rehype-katex 7.0.1 and micromark-extension-math still ask for katex ^0.16, which has
+  # GHSA-238p-pmpm-9mq7 (fixed in 0.18.2). Drop this once they allow a fixed version.
+  katex: ^0.19.1

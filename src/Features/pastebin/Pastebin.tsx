@@ -1,16 +1,29 @@
 import {
+  ActionIcon,
+  Alert,
+  Anchor,
   Button,
   Checkbox,
   Group,
   NativeSelect,
   Stack,
-  Text,
   TextInput,
+  Tooltip,
 } from "@mantine/core";
+import {
+  IconCheck,
+  IconCircleCheck,
+  IconCopy,
+  IconExternalLink,
+} from "@tabler/icons-react";
+import * as clipboard from "@tauri-apps/plugin-clipboard-manager";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useState } from "react";
 
 import { Monaco } from "@/Components/MonacoWrapper";
 import { notifications } from "@mantine/notifications";
+import { fetch } from "@tauri-apps/plugin-http";
+import { showError } from "@/utils/functions";
 
 const langs = [
   "JavaScript",
@@ -32,6 +45,9 @@ function Pastebin() {
 
   const [lang, setLang] = useState("typescript");
   const [link, setLink] = useState("");
+  // Whether the new link was copied automatically, and whether the copy button was just used.
+  const [autoCopied, setAutoCopied] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [apiKey, setApiKey] = useState(
     localStorage.getItem("github-api-key") || ""
@@ -40,8 +56,27 @@ function Pastebin() {
   const [publicGist, setPublicGist] = useState(false);
   const [filename, setFilename] = useState("paste.txt");
 
+  const copyLink = async () => {
+    try {
+      await clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      showError("Couldn't copy the link", e);
+    }
+  };
+
+  const openLink = async () => {
+    try {
+      await openUrl(link);
+    } catch (e) {
+      showError("Couldn't open the link", e);
+    }
+  };
+
   const createPaste = async () => {
     setLoading(true);
+    setLink("");
     if (!apiKey) {
       notifications.show({
         message: "Please enter a valid GitHub API key",
@@ -52,31 +87,43 @@ function Pastebin() {
       return;
     }
 
-    const res = await fetch("https://api.github.com/gists", {
-      method: "POST",
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${apiKey}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-      body: JSON.stringify({
-        description: description,
-        public: publicGist,
-        files: {
-          [filename]: {
-            content: codeValue,
-          },
+    try {
+      // Sent from Rust by tauri-plugin-http, so the app's CSP (connect-src) doesn't block it.
+      const res = await fetch("https://api.github.com/gists", {
+        method: "POST",
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${apiKey}`,
+          "X-GitHub-Api-Version": "2022-11-28",
         },
-      }),
-    })
-      .then((e) => e.json())
-      .catch((e) => {
-        console.error(e);
-        return {};
+        body: JSON.stringify({
+          description: description,
+          public: publicGist,
+          files: {
+            [filename]: {
+              content: codeValue,
+            },
+          },
+        }),
       });
-
-    setLoading(false);
-    setLink(res?.html_url);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.html_url) {
+        throw new Error(
+          `GitHub returned ${res.status}${data?.message ? `: ${data.message}` : ""}`
+        );
+      }
+      setLink(data.html_url);
+      try {
+        await clipboard.writeText(data.html_url);
+        setAutoCopied(true);
+      } catch {
+        setAutoCopied(false);
+      }
+    } catch (e) {
+      showError("Couldn't create the gist", e);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -136,18 +183,38 @@ function Pastebin() {
         Create Paste
       </Button>
       {link ? (
-        <>
-          <Text
-            bg="green.8"
-            p="xs"
-            c="white"
-            style={{
-              borderRadius: 5,
-            }}
-          >
-            {link}
-          </Text>
-        </>
+        <Alert
+          color="teal"
+          variant="light"
+          icon={<IconCircleCheck />}
+          title={
+            autoCopied
+              ? "Gist created. Link copied to clipboard"
+              : "Gist created"
+          }
+        >
+          <Group gap="xs" wrap="nowrap">
+            <Anchor
+              component="button"
+              onClick={openLink}
+              ff="monospace"
+              fz="sm"
+              style={{ wordBreak: "break-all", textAlign: "left" }}
+            >
+              {link}
+            </Anchor>
+            <Tooltip label={copied ? "Copied" : "Copy link"}>
+              <ActionIcon variant="subtle" color="teal" onClick={copyLink}>
+                {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Open in browser">
+              <ActionIcon variant="subtle" color="teal" onClick={openLink}>
+                <IconExternalLink size={16} />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+        </Alert>
       ) : null}
     </Stack>
   );
@@ -155,6 +222,5 @@ function Pastebin() {
 
 export default Pastebin;
 
-// TODO: Add a button to copy the link to clipboard
 // TODO: store settings to db -> Would be nice for OpenAi/ api keys too
 // TODO: store prev generated URLS?
