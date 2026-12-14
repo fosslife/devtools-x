@@ -48,8 +48,8 @@ importers:
         specifier: ^1.2.5
         version: 1.2.5
       '@tabler/icons-react':
-        specifier: ^3.55.0
-        version: 3.55.0(react@19.3.1)
+        specifier: ^3.57.0
+        version: 3.57.0(react@19.3.1)
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
@@ -748,13 +748,13 @@ packages:
   '@standard-schema/utils@0.3.0':
     resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
 
-  '@tabler/icons-react@3.55.0':
-    resolution: {integrity: sha512-TP9yU6JrXBeVbgf3u7nqBR9qKZCetn+alXJFd+JU7KmNVefabQbnmVLzsvXnM0FTFP/a7P35jZQUN+QTLALdfw==}
+  '@tabler/icons-react@3.57.0':
+    resolution: {integrity: sha512-0qd1e536Ds01WW8ZzsCQKKVuDja0IRleJ7F5kCwu5sNOOBL/943K7hykKfJaYe6d5k1kwpRaZD3/0S1nAQuQPw==}
     peerDependencies:
       react: '>= 16'
 
-  '@tabler/icons@3.55.0':
-    resolution: {integrity: sha512-ngGMQcduaI9os/6YY7tcWaJamGBNSwZXdpPtfuqw+zV42//tb1JFMZNqJoFeXnLQU9EwHqX9UfR9vxUodNKZkg==}
+  '@tabler/icons@3.57.0':
+    resolution: {integrity: sha512-hopwQR9//iYIT/f6eyoDuXRkE2T9HuaX7EnAWytzEXlzCDll4OC676pPLiUsnNwg0WuLO1YHPvkUlDZ3wwE3Ow==}
 
   '@tauri-apps/api@2.13.0':
     resolution: {integrity: sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==}
@@ -4021,12 +4021,12 @@ snapshots:
 
   '@standard-schema/utils@0.3.0': {}
 
-  '@tabler/icons-react@3.55.0(react@19.3.1)':
+  '@tabler/icons-react@3.57.0(react@19.3.1)':
     dependencies:
-      '@tabler/icons': 3.55.0
+      '@tabler/icons': 3.57.0
       react: 19.3.1
 
-  '@tabler/icons@3.55.0': {}
+  '@tabler/icons@3.57.0': {}
 
   '@tauri-apps/api@2.13.0': {}
 
